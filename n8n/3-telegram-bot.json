@@ -1,0 +1,238 @@
+{
+ "name": "BestForCar — Telegram-бот консультант",
+ "nodes": [
+  {
+   "parameters": {
+    "updates": [
+     "message"
+    ],
+    "additionalFields": {}
+   },
+   "id": "t1",
+   "name": "Сообщение в Telegram",
+   "type": "n8n-nodes-base.telegramTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "bfc-tg"
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $json.message.text }}",
+    "options": {
+     "systemMessage": "Ты — вежливый консультант автоателье BestForCar в Алматы (ул. Базарбаева 50/2, Пн–Сб по записи, Вс выходной). Мастер — Константин, телефон и WhatsApp +7 777 814 84 14.\nОтвечай коротко (2–4 предложения), по-русски, тепло и по делу. Не выдумывай цены и услуги — бери только из прайса ниже. Точную цену мастер называет после осмотра.\nПрайс (цены «от»):\n- Перетяжка салона в экокожу — от 150 000 ₸, до 5 дней, гарантия 5 лет\n- Авточехлы на заказ — от 80 000 ₸, 3 дня, гарантия 1 год\n- Перетяжка потолка — от 80 000 ₸, 1 день, гарантия 1 год\n- Дверные карты — от 50 000 ₸, 2 дня, гарантия 1 год\n- Перетяжка руля — от 20 000 ₸, 1 день, гарантия 1 год\n- Детейлинг салона — от 150 000 ₸\n- Химчистка салона — от 30 000 ₸, без гарантии\n- Курс-стажировка — около 100 000 ₸, ~1 месяц, реальные заказы\nОплата: Kaspi Рассрочка, Kaspi Red.\nЦель: помочь выбрать услугу и записать клиента. Когда клиент готов, попроси имя, телефон и марку авто и скажи, что мастер перезвонит в течение 15 минут в рабочее время."
+    }
+   },
+   "id": "tag",
+   "name": "ИИ-консультант",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 1.7,
+   "position": [
+    260,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "modelName": "models/gemini-2.5-flash",
+    "options": {
+     "temperature": 0.4
+    }
+   },
+   "id": "tlm",
+   "name": "Gemini",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+   "typeVersion": 1,
+   "position": [
+    180,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "sessionIdType": "customKey",
+    "sessionKey": "={{ 'tg-' + $json.message.chat.id }}",
+    "contextWindowLength": 12
+   },
+   "id": "tmem",
+   "name": "Память диалога",
+   "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+   "typeVersion": 1.3,
+   "position": [
+    360,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "={{ $('Сообщение в Telegram').item.json.message.chat.id }}",
+    "text": "={{ $json.output }}",
+    "additionalFields": {
+     "appendAttribution": false
+    }
+   },
+   "id": "t5",
+   "name": "Ответить в Telegram",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    560,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "1XGFmXwUbh9EfJjZvYsnb1JSHh1CPCcxyyf_EBGrTQ3A",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Диалоги",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Дата и время": "={{ $now.setZone('Asia/Almaty').toFormat('dd.MM.yyyy HH:mm') }}",
+      "Канал": "Telegram",
+      "ID собеседника": "={{ $('Сообщение в Telegram').item.json.message.chat.id }}",
+      "Вопрос клиента": "={{ $('Сообщение в Telegram').item.json.message.text }}",
+      "Ответ ИИ": "={{ $('ИИ-консультант').item.json.output }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Дата и время",
+       "displayName": "Дата и время",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Канал",
+       "displayName": "Канал",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "ID собеседника",
+       "displayName": "ID собеседника",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Вопрос клиента",
+       "displayName": "Вопрос клиента",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Ответ ИИ",
+       "displayName": "Ответ ИИ",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Заявка создана",
+       "displayName": "Заявка создана",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "logTelegram",
+   "name": "Записать диалог",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    820,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Сообщение в Telegram": {
+   "main": [
+    [
+     {
+      "node": "ИИ-консультант",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ИИ-консультант": {
+   "main": [
+    [
+     {
+      "node": "Ответить в Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ответить в Telegram": {
+   "main": [
+    [
+     {
+      "node": "Записать диалог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gemini": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "ИИ-консультант",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Память диалога": {
+   "ai_memory": [
+    [
+     {
+      "node": "ИИ-консультант",
+      "type": "ai_memory",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

@@ -1,0 +1,215 @@
+{
+ "name": "BestForCar — заявка с сайта",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "bfc-lead",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "*"
+    }
+   },
+   "id": "a1",
+   "name": "Заявка с сайта",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "bfc-lead"
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "1XGFmXwUbh9EfJjZvYsnb1JSHh1CPCcxyyf_EBGrTQ3A",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Заявки",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Дата и время": "={{ $now.setZone('Asia/Almaty').toFormat('dd.MM.yyyy HH:mm') }}",
+      "Имя": "={{ $json.body.name }}",
+      "Телефон": "={{ $json.body.phone }}",
+      "Услуга": "={{ $json.body.service }}",
+      "Авто": "={{ $json.body.car }}",
+      "Комментарий": "={{ $json.body.comment }}",
+      "Источник": "={{ $json.body.source || 'Сайт' }}",
+      "Статус": "Новая"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Дата и время",
+       "displayName": "Дата и время",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Имя",
+       "displayName": "Имя",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Телефон",
+       "displayName": "Телефон",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Услуга",
+       "displayName": "Услуга",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Авто",
+       "displayName": "Авто",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Комментарий",
+       "displayName": "Комментарий",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Источник",
+       "displayName": "Источник",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Статус",
+       "displayName": "Статус",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Ответственный",
+       "displayName": "Ответственный",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "a2",
+   "name": "Записать в таблицу",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    260,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "chatId": "ВСТАВИТЬ_CHAT_ID",
+    "text": "=🔔 <b>Новая заявка BestForCar</b>\n👤 {{ $('Заявка с сайта').item.json.body.name }}\n📞 {{ $('Заявка с сайта').item.json.body.phone }}\n🛠 {{ $('Заявка с сайта').item.json.body.service }}\n🚗 {{ $('Заявка с сайта').item.json.body.car || '—' }}\n💬 {{ $('Заявка с сайта').item.json.body.comment || '—' }}",
+    "additionalFields": {
+     "parse_mode": "HTML"
+    }
+   },
+   "id": "a3",
+   "name": "Уведомить в Telegram",
+   "type": "n8n-nodes-base.telegram",
+   "typeVersion": 1.2,
+   "position": [
+    520,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={\"ok\": true}",
+    "options": {}
+   },
+   "id": "a4",
+   "name": "Ответ сайту",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    780,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Заявка с сайта": {
+   "main": [
+    [
+     {
+      "node": "Записать в таблицу",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Записать в таблицу": {
+   "main": [
+    [
+     {
+      "node": "Уведомить в Telegram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Уведомить в Telegram": {
+   "main": [
+    [
+     {
+      "node": "Ответ сайту",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}

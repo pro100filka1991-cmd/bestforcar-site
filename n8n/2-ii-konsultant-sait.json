@@ -1,0 +1,238 @@
+{
+ "name": "BestForCar — ИИ-консультант на сайте",
+ "nodes": [
+  {
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "bfc-chat",
+    "responseMode": "responseNode",
+    "options": {
+     "allowedOrigins": "*"
+    }
+   },
+   "id": "c1",
+   "name": "Сообщение с сайта",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2,
+   "position": [
+    0,
+    0
+   ],
+   "webhookId": "bfc-chat"
+  },
+  {
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $json.body.message }}",
+    "options": {
+     "systemMessage": "Ты — вежливый консультант автоателье BestForCar в Алматы (ул. Базарбаева 50/2, Пн–Сб по записи, Вс выходной). Мастер — Константин, телефон и WhatsApp +7 777 814 84 14.\nОтвечай коротко (2–4 предложения), по-русски, тепло и по делу. Не выдумывай цены и услуги — бери только из прайса ниже. Точную цену мастер называет после осмотра.\nПрайс (цены «от»):\n- Перетяжка салона в экокожу — от 150 000 ₸, до 5 дней, гарантия 5 лет\n- Авточехлы на заказ — от 80 000 ₸, 3 дня, гарантия 1 год\n- Перетяжка потолка — от 80 000 ₸, 1 день, гарантия 1 год\n- Дверные карты — от 50 000 ₸, 2 дня, гарантия 1 год\n- Перетяжка руля — от 20 000 ₸, 1 день, гарантия 1 год\n- Детейлинг салона — от 150 000 ₸\n- Химчистка салона — от 30 000 ₸, без гарантии\n- Курс-стажировка — около 100 000 ₸, ~1 месяц, реальные заказы\nОплата: Kaspi Рассрочка, Kaspi Red.\nЦель: помочь выбрать услугу и записать клиента. Когда клиент готов, попроси имя, телефон и марку авто и скажи, что мастер перезвонит в течение 15 минут в рабочее время."
+    }
+   },
+   "id": "cag",
+   "name": "ИИ-консультант",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 1.7,
+   "position": [
+    260,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "modelName": "models/gemini-2.5-flash",
+    "options": {
+     "temperature": 0.4
+    }
+   },
+   "id": "clm",
+   "name": "Gemini",
+   "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+   "typeVersion": 1,
+   "position": [
+    180,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "sessionIdType": "customKey",
+    "sessionKey": "={{ $json.body.sessionId }}",
+    "contextWindowLength": 12
+   },
+   "id": "cmem",
+   "name": "Память диалога",
+   "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+   "typeVersion": 1.3,
+   "position": [
+    360,
+    220
+   ]
+  },
+  {
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ { reply: $json.output } }}",
+    "options": {}
+   },
+   "id": "c5",
+   "name": "Ответ на сайт",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.1,
+   "position": [
+    560,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "operation": "append",
+    "documentId": {
+     "__rl": true,
+     "value": "1XGFmXwUbh9EfJjZvYsnb1JSHh1CPCcxyyf_EBGrTQ3A",
+     "mode": "id"
+    },
+    "sheetName": {
+     "__rl": true,
+     "value": "Диалоги",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Дата и время": "={{ $now.setZone('Asia/Almaty').toFormat('dd.MM.yyyy HH:mm') }}",
+      "Канал": "Сайт",
+      "ID собеседника": "={{ $('Сообщение с сайта').item.json.body.sessionId }}",
+      "Вопрос клиента": "={{ $('Сообщение с сайта').item.json.body.message }}",
+      "Ответ ИИ": "={{ $('ИИ-консультант').item.json.output }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Дата и время",
+       "displayName": "Дата и время",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Канал",
+       "displayName": "Канал",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "ID собеседника",
+       "displayName": "ID собеседника",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Вопрос клиента",
+       "displayName": "Вопрос клиента",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Ответ ИИ",
+       "displayName": "Ответ ИИ",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "Заявка создана",
+       "displayName": "Заявка создана",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "logСайт",
+   "name": "Записать диалог",
+   "type": "n8n-nodes-base.googleSheets",
+   "typeVersion": 4.5,
+   "position": [
+    820,
+    0
+   ]
+  }
+ ],
+ "connections": {
+  "Сообщение с сайта": {
+   "main": [
+    [
+     {
+      "node": "ИИ-консультант",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ИИ-консультант": {
+   "main": [
+    [
+     {
+      "node": "Ответ на сайт",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ответ на сайт": {
+   "main": [
+    [
+     {
+      "node": "Записать диалог",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Gemini": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "ИИ-консультант",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Память диалога": {
+   "ai_memory": [
+    [
+     {
+      "node": "ИИ-консультант",
+      "type": "ai_memory",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1"
+ }
+}
